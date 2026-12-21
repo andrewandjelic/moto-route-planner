@@ -86,6 +86,7 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
 .pop .credit { font-size: 11px; color: var(--ink2); margin-top: 3px; } .pop .credit a { color: inherit; }
 .pop .links { display: flex; gap: 14px; margin-top: 8px; font-weight: 600; } .pop .links a { color: var(--accent); }
 .leaflet-popup-content { margin: 12px; } .leaflet-popup .pop { width: 280px; }
+.leaflet-bar .locate { display: block; height: 30px; padding: 0 10px; border: 0; border-radius: 2px; background: #fff; color: var(--ink); font: 600 12px/30px system-ui, sans-serif; cursor: pointer; } .locate:disabled { opacity: .55; cursor: progress; }
 .legend .mini { display: none; align-items: center; gap: 5px; } .legend .mini .key { width: 18px; margin: 0; }
 #settings { margin-top: 0; color: inherit; font-size: inherit; } #settings > summary { display: none; }
 @media (min-width: 801px) { #spot { display: none; } } /* the sheet is phone-only: hide it if a tablet is turned sideways while it is open */
@@ -208,6 +209,9 @@ legend.onAdd = () => el('div', { class: 'legend' },
     el('div', {}, el('span', { class: 'key dash' }), 'Unpaved')),
   el('div', { class: 'mini' }, 'Straight', ...RAMP.map(c => el('span', { class: 'key', style: `background:${c}` })), 'Twisty'));
 legend.addTo(map);
+const here = L.control({ position: 'topleft' });
+here.onAdd = () => { const b = el('button', { class: 'locate', type: 'button', text: 'My location', title: 'Start from where you are', onclick: () => locate(b) }), bar = el('div', { class: 'leaflet-bar' }, b); L.DomEvent.disableClickPropagation(bar); return bar; };
+here.addTo(map);
 
 let start = PRESETS[0].slice(1), routes = [], sel = 0, busy = false, again = false;
 const hidden = new Set(['food']);
@@ -227,6 +231,16 @@ const labels = () => {
   $('sum').textContent = `${$('start').value === 'custom' ? startName : $('start').selectedOptions[0].text.replace(/ [(/].*/, '')} · ${$('miles').value} mi · ${document.querySelector('[name=gravel]:checked').parentNode.textContent}`;
 };
 if (narrow()) $('settings').open = false;
+// Start from the browser's own location. It only goes to this planner's server, as the start point, like any other start.
+function locate(btn) {
+  const fail = t => { btn.disabled = false; $('msg').className = 'err'; $('msg').textContent = t; };
+  if (!navigator.geolocation) return fail('This browser cannot share a location. Type a start or tap the map instead.');
+  btn.disabled = true; $('msg').className = ''; $('msg').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(
+    p => { btn.disabled = false; $('addr').value = ''; setStart(p.coords.latitude, p.coords.longitude, true, 'My location'); },
+    e => fail(e.code === 1 ? 'Location is blocked for this site. Allow it in your browser settings, or type a start instead.' : 'Could not get your location. Type a start or tap the map instead.'),
+    { timeout: 10000, maximumAge: 60000 });
+}
 // A typed start: coordinates are used as they are, anything else goes to OpenStreetMap's place search (Nominatim).
 // One request per submit, never per keystroke, which is what its usage policy asks of small apps.
 $('find').addEventListener('submit', async e => {
@@ -425,7 +439,7 @@ const tour = (() => {
   const q = sel => document.querySelector(sel);
   const STEPS = [
     { title: 'Welcome', text: 'This plans motorcycle loops through the Texas Hill Country, scored for corners, scenery and open road. The tour plans a real ride and walks through everything on screen. Nothing is saved.' },
-    { title: 'Pick a start', text: 'Choose a town from the list, type a town or address, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there.',
+    { title: 'Pick a start', text: 'Choose a town from the list, type a town or address, press My location, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there.',
       act: async () => { const p = PRESETS[5]; $('start').value = 5; start = [p[1], p[2]]; pin.setLatLng(start); await plan(); }, target: () => $('start').closest('.field') },
     { title: 'Set the distance', text: 'Slide to the length you want. Loops come back within a few miles of it, with a ride time worked out from speed limits, corners, traffic lights and stop signs.',
       act: () => slide('miles', 120), target: () => $('miles').closest('.field') },
