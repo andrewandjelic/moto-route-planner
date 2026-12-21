@@ -109,6 +109,7 @@ function route(src, dst, cost, used) {
 // Start sits on a circle of radius r whose centre lies `bearing` degrees away; three via points a quarter-turn apart
 // are snapped to the best nearby road, then joined. r is rescaled until the loop comes out near the target length.
 const offset = (lat, lon, deg, m) => [lat + Math.cos(deg * Math.PI / 180) * m / KY, lon + Math.sin(deg * Math.PI / 180) * m / KX];
+const brg = (la1, lo1, la2, lo2) => Math.atan2((lo2 - lo1) * Math.cos(la1 * Math.PI / 180), la2 - la1) * 180 / Math.PI; // compass bearing, degrees
 function loop(start, bearing, r, C, vias) {
   const [cla, clo] = offset(nodeLat[start], nodeLon[start], bearing, r);
   const stops = [start, ...vias.map(a => { // big loops would aim outside the mapped box: pull those targets back inside
@@ -196,7 +197,12 @@ function describe(arcs) {
     const p = POIS[pi], span = Math.ceil(p.r / 900); let bd = p.r, bi = -1;
     for (let i = -span; i <= span; i++) for (let j = -span; j <= span; j++)
       for (const si of grid.get(cell(p.lat + i * NG, p.lon + j * NG, NG)) || []) { const d = dist(p.lat, p.lon, sla[si], slo[si]); if (d < bd) { bd = d; bi = si; } }
-    if (bi >= 0) pois.push({ t: p.t, n: p.n, lat: p.lat, lon: p.lon, mi: +(sm[bi] / MI).toFixed(1), off: Math.round(bd), rp: [+sla[bi].toFixed(5), +slo[bi].toFixed(5)] }); // rp = nearest point on the road, for Street View
+    if (bi < 0) continue;
+    // Street View camera: stand about 100 m back along the route and look down the road, turned toward the spot by at most 35 degrees so the road stays in frame
+    let j = bi; while (j > 0 && sm[bi] - sm[j] < 100) j--;
+    if (j === bi) while (j < sm.length - 1 && sm[j] - sm[bi] < 100) j++; // spot at the very start: stand just past it and look back
+    const road = brg(sla[j], slo[j], sla[bi], slo[bi]), turn = ((brg(sla[j], slo[j], p.lat, p.lon) - road + 540) % 360) - 180;
+    pois.push({ t: p.t, n: p.n, lat: p.lat, lon: p.lon, mi: +(sm[bi] / MI).toFixed(1), off: Math.round(bd), sv: [+sla[j].toFixed(5), +slo[j].toFixed(5), Math.round(road + Math.max(-35, Math.min(35, turn)) + 360) % 360] });
   }
   pois.sort((a, b) => a.mi - b.mi);
   const fuel = pois.filter(p => p.t === 'fuel').map(p => p.mi), marks = [0, ...fuel, total / MI];
@@ -216,6 +222,7 @@ if (process.argv.includes('--check')) {
   const assert = require('assert'), t0 = Date.now();
   const r = plan(29.9975, -98.0986, 90, { curvy: 1, scenic: 1, hills: 0.5, gravel: 0 }); // Wimberley
   assert(r.routes.length >= 2, 'expected several loops');
+  assert(r.routes.every(x => x.pois.every(q => q.sv.length === 3 && q.sv[2] >= 0 && q.sv[2] < 360)), 'every stop needs a Street View camera');
   for (const x of r.routes) {
     assert(Math.abs(x.miles / 90 - 1) < 0.25, `distance off target: ${x.miles}`);
     assert(x.minutes > 60 && x.climbFt > 500 && x.profile.length > 50, 'implausible stats');
