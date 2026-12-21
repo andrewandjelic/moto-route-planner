@@ -1,0 +1,5 @@
+# The image only needs server.js, index.html and the three built data files.
+data/raw
+screenshots
+.git
+*.md

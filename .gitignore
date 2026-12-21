@@ -1,0 +1,4 @@
+data/raw/
+screenshots/
+node_modules/
+.DS_Store

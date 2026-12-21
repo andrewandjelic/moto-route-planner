@@ -1,0 +1,27 @@
+# Fly.io settings for the hosted planner. `fly launch --copy-config --no-deploy` asks for a
+# unique app name and can rewrite the first line; the rest stays.
+app = "hill-country-moto-planner"
+primary_region = "iad"   # Ashburn, VA: same region as the ACR planner
+
+[env]
+  MOTO_TRUST_PROXY = "1"
+  # MOTO_ACCESS_CODE and MOTO_SESSION_SECRET are secrets: set them with
+  #   fly secrets set MOTO_ACCESS_CODE=... MOTO_SESSION_SECRET=...
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"   # sleeps when nobody is planning; the first visit after a nap takes a few seconds
+  auto_start_machines = true    # set auto_stop_machines = "off" and min_machines_running = 1 for always-on, like ACR
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/robots.txt"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
