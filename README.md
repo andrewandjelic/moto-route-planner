@@ -1,17 +1,35 @@
 # Hill Country Moto Planner
 
-Plans twisty, scenic motorcycle loops in the Texas Hill Country: north San Antonio to south Austin, west past Fredericksburg and Comfort.
+Plans twisty, scenic motorcycle loops. The Texas Hill Country (north San Antonio to south Austin, west past Fredericksburg
+and Comfort) is preloaded; a start anywhere else gets its own map area built the first time someone asks for it.
 Sibling of the ACR coffee-ride planner: same map-and-GPX shell, different brain (its own road graph instead of proven club rides).
 
 ```bash
 node server.js          # http://localhost:5055  (no dependencies, Node 18+)
 node server.js --check  # self-test: plans a few loops and asserts they are sane
-node build.js           # rebuild data/ from OpenStreetMap + SRTM elevation (cached in data/raw/, ~100 MB, safe to delete)
+node build.js --check   # self-test of the download parser and the area file format
+MOTO_RAW=data/raw node build.js home   # rebuild the preloaded area (data/home.bin) from OpenStreetMap + SRTM elevation
 ```
 
-- **Area**: the box at the top of `build.js` (`S, W, N, E`). Widen it and re-run the build to cover more country.
+`MOTO_RAW` names a folder that keeps the raw downloads (~110 MB for the home area, safe to delete), so repeat builds are offline.
+
+## Areas
+
+- **Home**: `data/home.bin`, the `HOME` box at the top of `build.js`. Always in memory; any start inside it plans at once.
+- **On demand**: a start outside home has no map yet, so the page asks before preparing one (about two minutes).
+  The server then runs `node build.js <lat> <lon> <file>` as its own process: roughly 70 x 70 miles centred on the start,
+  snapped to a quarter degree so nearby starts share it, saved in `data/areas/` (or `MOTO_AREAS`) and reused from then on.
+- **Caps**, all near the top of `build.js` and the "areas" section of `server.js`:
+  - `BUDGET`: at most 128 MB of road data per area. It downloads in nine pieces from the middle out and stops when the
+    budget is spent, so a big city gets its middle and the page says the area is partial.
+  - The download is read as a stream, one road at a time, and elevation tiles one at a time, so a build peaks near
+    200 MB of memory. `BUILD_HEAP_MB` is a hard ceiling on top of that: a build that hits it fails, the server carries on.
+  - One build at a time, `BUILDS_PER_HOUR` of them, `DISK_MB` of saved areas (least recently used deleted first),
+    two on-demand areas in memory beside home.
+- **Away from Texas**: distances and speeds stay in miles and mph. Unsigned roads get US-style default speeds, so ride
+  times abroad are rough. The taste numbers below were tuned on Hill Country roads.
 - **Taste**: the cost formula in `server.js` (`BASE`, `costs`, `scenicOf`, `twistOf`). Those numbers were tuned by eye against known roads.
-- **Data limits**: gravel and stop signs are only as good as OpenStreetMap tagging here. About 71 miles of public unpaved through-road are tagged in this box. Private ranch tracks and dead ends are left out on purpose.
+- **Data limits**: gravel and stop signs are only as good as OpenStreetMap tagging. About 71 miles of public unpaved through-road are tagged in the home area. Private ranch tracks and dead ends are left out on purpose.
 
 **Start** from a preset town, a typed town, address or `lat, lon` (looked up with OpenStreetMap's Nominatim search, one
 request per submit), the **My location** button on the map (browser geolocation, so HTTPS or localhost only), a click
@@ -37,6 +55,7 @@ The repo includes a `Dockerfile` and a `fly.toml` for [Fly.io](https://fly.io): 
 
 ```bash
 fly launch --copy-config --no-deploy      # once: creates the app
+fly volumes create areas --size 1 --region iad   # once: the small disk that keeps on-demand areas across naps and deploys
 fly secrets set MOTO_ACCESS_CODE="more than one word" MOTO_SESSION_SECRET="$(openssl rand -hex 32)"
 fly deploy
 ```

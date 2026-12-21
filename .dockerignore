@@ -1,5 +1,6 @@
-# The image only needs server.js, index.html and the three built data files.
+# The image only needs server.js, build.js, index.html and data/home.bin.
 data/raw
+data/areas
 screenshots
 .git
 *.md

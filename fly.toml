@@ -2,11 +2,18 @@
 # unique app name and can rewrite the first line; the rest stays.
 app = "hill-country-moto-planner"
 primary_region = "iad"   # Ashburn, VA: same region as the ACR planner
+swap_size_mb = 256      # spill-over on disk: if a map build and the server ever outgrow 512 MB together, things slow down instead of being killed
 
 [env]
   MOTO_TRUST_PROXY = "1"
   # MOTO_ACCESS_CODE and MOTO_SESSION_SECRET are secrets: set them with
   #   fly secrets set MOTO_ACCESS_CODE=... MOTO_SESSION_SECRET=...
+
+# Areas built on demand live on a small persistent disk, so they survive naps and deploys. Create it once:
+#   fly volumes create areas --size 1 --region iad
+[mounts]
+  source = "areas"
+  destination = "/data"
 
 [http_service]
   internal_port = 8080
