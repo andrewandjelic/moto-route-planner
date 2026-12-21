@@ -27,6 +27,8 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 .field output { text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; }
 select, input[type=range] { width: 100%; accent-color: var(--accent); font: inherit; }
 select { grid-column: 2 / 4; padding: 6px 8px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.find { grid-column: 2 / 4; display: flex; gap: 6px; }
+.find input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
 .seg { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
 .seg label { text-align: center; padding: 6px 2px; cursor: pointer; font-weight: 400; font-size: 13px; white-space: nowrap; border-left: 1px solid var(--axis); }
 .seg label:first-child { border-left: 0; }
@@ -110,7 +112,7 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
   #settings > summary { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; cursor: pointer; list-style: none; }
   #settings > summary::-webkit-details-marker { display: none; } #settings[open] > summary { margin-bottom: 12px; }
   .chg { flex: none; font-weight: 400; color: var(--ink2); text-decoration: underline; } .chg::after { content: 'Change'; } #settings[open] .chg::after { content: 'Hide'; }
-  .field { grid-template-columns: 66px 1fr 56px; } select { font-size: 16px; } /* under 16px, iOS zooms the page when the list opens */
+  .field { grid-template-columns: 66px 1fr 56px; } select, .find input { font-size: 16px; } /* under 16px, iOS zooms the page when the field takes focus */
   .legend { padding: 5px 8px; } .legend .full { display: none; } .legend .mini { display: flex; }
   /* a pin's details open as a sheet over the panel: a popup this tall cannot fit on a phone's map */
   #spot { position: fixed; left: 0; right: 0; bottom: 0; height: 54dvh; overflow-y: auto; z-index: 1100; background: var(--plane); border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(0,0,0,.14); padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); }
@@ -131,6 +133,9 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
   <details class="box" id="settings" open>
     <summary><span id="sum"></span><span class="chg"></span></summary>
     <div class="field"><label for="start">Start</label><select id="start"></select></div>
+    <form class="field" id="find"><label for="addr">Or type it</label>
+      <span class="find"><input id="addr" type="search" enterkeyhint="search" placeholder="Town, address or lat, lon" autocomplete="off"><button class="chip" type="submit">Go</button></span>
+    </form>
     <div class="field"><label for="miles">Distance</label><input id="miles" type="range" min="30" max="250" step="5" value="90"><output id="miles-o"></output></div>
     <div class="field"><span class="lab">Surface</span>
       <div class="seg" role="radiogroup" aria-label="Surface">
@@ -207,21 +212,37 @@ legend.addTo(map);
 let start = PRESETS[0].slice(1), routes = [], sel = 0, busy = false, again = false;
 const hidden = new Set(['food']);
 const pin = L.marker(start, { draggable: true, title: 'Start (drag to move)', zIndexOffset: 1000 }).addTo(map);
-const setStart = (lat, lon, custom) => { start = [lat, lon]; pin.setLatLng(start); if (custom) $('start').value = 'custom'; plan(); };
+let box = null, startName = ''; // box = [S, W, N, E] of the mapped area, sent with every plan
+const setStart = (lat, lon, custom, name) => { start = [lat, lon]; pin.setLatLng(start); if (custom) $('start').value = 'custom'; startName = name || 'Map pin'; if (!name) $('addr').value = ''; plan(); };
 pin.on('dragend', () => { const p = pin.getLatLng(); setStart(p.lat, p.lng, true); });
 map.on('click', e => setStart(e.latlng.lat, e.latlng.lng, true));
 
 // ---------- controls ----------
 PRESETS.forEach((p, i) => $('start').append(el('option', { value: i, text: p[0] })));
-$('start').append(el('option', { value: 'custom', text: 'Custom (map pin)' }));
+$('start').append(el('option', { value: 'custom', text: 'Custom (typed or map pin)' }));
 $('start').addEventListener('change', e => { const p = PRESETS[e.target.value]; if (p) setStart(p[1], p[2]); });
 const narrow = () => matchMedia('(max-width: 800px)').matches;
 const labels = () => {
   $('miles-o').textContent = $('miles').value + ' mi'; for (const k of ['curvy', 'scenic', 'hills']) $(k + '-o').textContent = LEVEL[$(k).value];
-  $('sum').textContent = `${$('start').selectedOptions[0].text.replace(/ [(/].*/, '')} · ${$('miles').value} mi · ${document.querySelector('[name=gravel]:checked').parentNode.textContent}`;
+  $('sum').textContent = `${$('start').value === 'custom' ? startName : $('start').selectedOptions[0].text.replace(/ [(/].*/, '')} · ${$('miles').value} mi · ${document.querySelector('[name=gravel]:checked').parentNode.textContent}`;
 };
 if (narrow()) $('settings').open = false;
-for (const i of document.querySelectorAll('input')) { i.addEventListener('input', labels); i.addEventListener('change', plan); }
+// A typed start: coordinates are used as they are, anything else goes to OpenStreetMap's place search (Nominatim).
+// One request per submit, never per keystroke, which is what its usage policy asks of small apps.
+$('find').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('addr').value.trim(), ll = q.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/); if (!q) return;
+  if (ll) return setStart(+ll[1], +ll[2], true, q);
+  $('msg').className = ''; $('msg').textContent = 'Searching…';
+  try {
+    const area = box ? { viewbox: `${box[1]},${box[2]},${box[3]},${box[0]}`, bounded: 1 } : {};
+    const hits = await (await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 1, countrycodes: 'us', addressdetails: 1, ...area }))).json();
+    if (!hits.length) throw new Error('No match for that inside the mapped area. Try a town, or a street address with its town.');
+    const h = hits[0], a = h.address || {}, town = a.city || a.town || a.village || a.hamlet || a.county;
+    const head = h.name || [a.house_number, a.road].filter(Boolean).join(' ') || h.display_name.split(', ')[0], name = !town || town === head ? head : `${head}, ${town}`;
+    $('addr').value = name; setStart(+h.lat, +h.lon, true, name); // the field now shows what was matched, so a wrong match is easy to spot
+  } catch (err) { $('msg').className = 'err'; $('msg').textContent = err instanceof TypeError ? 'Place search is unavailable right now. Click the map to set a start instead.' : err.message; }
+});
+for (const i of document.querySelectorAll('#settings input:not(#addr)')) { i.addEventListener('input', labels); i.addEventListener('change', plan); }
 labels();
 
 async function plan() {
@@ -236,6 +257,7 @@ async function plan() {
     if (j.error) throw new Error(j.error);
     if (!j.routes.length) throw new Error('No loop found from there. Try another start or distance.');
     routes = j.routes; sel = 0; pin.setLatLng(start);
+    box = j.box;
     $('msg').textContent = `${routes.length} loops, best first · ${((performance.now() - t0) / 1000).toFixed(1)} s · map data ${j.built}`;
     render(true);
   } catch (e) { $('msg').className = 'err'; $('msg').textContent = e.message; }
@@ -403,7 +425,7 @@ const tour = (() => {
   const q = sel => document.querySelector(sel);
   const STEPS = [
     { title: 'Welcome', text: 'This plans motorcycle loops through the Texas Hill Country, scored for corners, scenery and open road. The tour plans a real ride and walks through everything on screen. Nothing is saved.' },
-    { title: 'Pick a start', text: 'Choose a town from the list, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there.',
+    { title: 'Pick a start', text: 'Choose a town from the list, type a town or address, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there.',
       act: async () => { const p = PRESETS[5]; $('start').value = 5; start = [p[1], p[2]]; pin.setLatLng(start); await plan(); }, target: () => $('start').closest('.field') },
     { title: 'Set the distance', text: 'Slide to the length you want. Loops come back within a few miles of it, with a ride time worked out from speed limits, corners, traffic lights and stop signs.',
       act: () => slide('miles', 120), target: () => $('miles').closest('.field') },

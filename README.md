@@ -13,6 +13,9 @@ node build.js           # rebuild data/ from OpenStreetMap + SRTM elevation (cac
 - **Taste**: the cost formula in `server.js` (`BASE`, `costs`, `scenicOf`, `twistOf`). Those numbers were tuned by eye against known roads.
 - **Data limits**: gravel and stop signs are only as good as OpenStreetMap tagging here. About 71 miles of public unpaved through-road are tagged in this box. Private ranch tracks and dead ends are left out on purpose.
 
+**Start** from a preset town, a typed town, address or `lat, lon` (looked up with OpenStreetMap's Nominatim search, one
+request per submit), a click on the map, or by dragging the pin.
+
 **Tour** (top of the panel) plays a hands-free walkthrough on the real planner. Clicking a pin shows a live Street View
 looking down the road toward it, an aerial view (Esri World Imagery), and a nearby Wikimedia Commons photo when one
 exists. On a phone this opens as a sheet over the panel. The Street View picture uses Google's older no-key embed

@@ -295,7 +295,7 @@ http.createServer((req, res) => {
     if (!(lat > M.S && lat < M.N && lon > M.W && lon < M.E)) return json(400, { error: 'Start is outside the mapped area (San Antonio to Austin, west to Fredericksburg).' });
     const w = { curvy: num(q, 'curvy', 0, 2, 1), scenic: num(q, 'scenic', 0, 2, 1), hills: num(q, 'hills', 0, 2, 0.5), gravel: Math.round(num(q, 'gravel', 0, 2, 0)) };
     // ponytail: planning runs on the request thread (well under a second). Fine for a handful of riders; move to a worker if it gets busy.
-    try { return json(200, { ...plan(lat, lon, num(q, 'miles', 20, 300, 90), w), built: M.built }); }
+    try { return json(200, { ...plan(lat, lon, num(q, 'miles', 20, 300, 90), w), built: M.built, box: [M.S, M.W, M.N, M.E] }); } // box lets the page keep place searches inside the mapped area
     catch (e) { console.error(e); return json(500, { error: 'Planning failed: ' + e.message }); }
   }
   send(404, 'text/plain', 'Not found');
