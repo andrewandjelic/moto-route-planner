@@ -259,7 +259,7 @@ input,button{font:inherit;width:100%;padding:9px 11px;border-radius:8px;box-sizi
 const num = (q, k, lo, hi, dflt) => { const v = parseFloat(q.get(k)); return Number.isFinite(v) ? clamp(v, lo, hi) : dflt; };
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost'), ip = ipOf(req);
-  const send = (code, type, body, extra = {}) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', ...extra }); res.end(body); };
+  const send = (code, type, body, extra = {}) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...extra }); res.end(body); };
   const json = (code, obj) => send(code, 'application/json', JSON.stringify(obj));
   if (u.pathname === '/robots.txt') return send(200, 'text/plain', 'User-agent: *\nDisallow: /\n'); // also the hosting health check
 
