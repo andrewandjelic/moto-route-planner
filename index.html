@@ -86,6 +86,7 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
 .leaflet-popup-content { margin: 12px; } .leaflet-popup .pop { width: 280px; }
 .legend .mini { display: none; align-items: center; gap: 5px; } .legend .mini .key { width: 18px; margin: 0; }
 #settings { margin-top: 0; color: inherit; font-size: inherit; } #settings > summary { display: none; }
+@media (min-width: 801px) { #spot { display: none; } } /* the sheet is phone-only: hide it if a tablet is turned sideways while it is open */
 .chart svg { touch-action: pan-y; } /* a sideways drag scrubs the profile, an up-down drag still scrolls */
 .top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
 .callout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--accent); color: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
