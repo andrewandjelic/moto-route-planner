@@ -278,15 +278,17 @@ async function plan(build) {
       routes = []; sel = 0; routeLayer.clearLayers(); poiLayer.clearLayers(); cursor.remove(); $('results').replaceChildren(); map.panTo(start);
       if (j.unbuilt) $('msg').replaceChildren('No map for this spot yet. ', el('button', { class: 'chip', type: 'button', text: 'Prepare this area', onclick: () => plan(true) }), ' About two minutes, one time.');
       else { $('msg').textContent = `Preparing this area, about two minutes. ${j.preparing}…`; wait = setTimeout(() => plan(true), 3000); }
-      $('results').style.opacity = 1; busy = false; return;
+      return;
     }
     if (!j.routes.length) throw new Error('No loop found from there. Try another start or distance.');
     routes = j.routes; sel = 0; pin.setLatLng(start);
     $('msg').textContent = `${routes.length} loops, best first · ${((performance.now() - t0) / 1000).toFixed(1)} s · map data ${j.built}${j.partial ? ' · dense area: only its middle is mapped' : ''}`;
     render(true);
   } catch (e) { $('msg').className = 'err'; $('msg').textContent = e.message; }
-  $('results').style.opacity = 1; busy = false;
-  if (again) { again = false; plan(); }
+  finally { // also after the early returns above
+    $('results').style.opacity = 1; busy = false;
+    if (again) { again = false; plan(); }
+  }
 }
 
 // ---------- render ----------

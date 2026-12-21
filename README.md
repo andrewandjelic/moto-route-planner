@@ -22,8 +22,11 @@ MOTO_RAW=data/raw node build.js home   # rebuild the preloaded area (data/home.b
 - **Caps**, all near the top of `build.js` and the "areas" section of `server.js`:
   - `BUDGET`: at most 128 MB of road data per area. It downloads in nine pieces from the middle out and stops when the
     budget is spent, so a big city gets its middle and the page says the area is partial.
-  - The download is read as a stream, one road at a time, and elevation tiles one at a time, so a build peaks near
-    200 MB of memory. `BUILD_HEAP_MB` is a hard ceiling on top of that: a build that hits it fails, the server carries on.
+  - The download is read as a stream, one road at a time, and elevation tiles one at a time. Measured on the 512 MB
+    Fly host: a full Austin-area build (101 MB download, 130 s) peaked at 186 MB beside a server using 86 MB. The old
+    one-shot build needed about 850 MB for an area that size.
+  - `BUILD_HEAP_MB` is a hard ceiling on top of that: a build that hits it fails, and the server carries on.
+    If builds ever run short of memory, lower `BUDGET` rather than raising the host size.
   - One build at a time, `BUILDS_PER_HOUR` of them, `DISK_MB` of saved areas (least recently used deleted first),
     two on-demand areas in memory beside home.
 - **Away from Texas**: distances and speeds stay in miles and mph. Unsigned roads get US-style default speeds, so ride
