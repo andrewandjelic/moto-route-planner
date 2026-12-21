@@ -1,4 +1,4 @@
-# Hill Country Moto Planner
+# Moto Route Planner
 
 Plans twisty, scenic motorcycle loops. The Texas Hill Country (north San Antonio to south Austin, west past Fredericksburg
 and Comfort) is preloaded; a start anywhere else gets its own map area built the first time someone asks for it.
@@ -50,7 +50,7 @@ sign-in lasts 30 days, five wrong codes from one address lock it out for 15 minu
 
 | Setting | What it does |
 |---|---|
-| `MOTO_ACCESS_CODE` | The code riders type (any letter case). Leave it unset for an open site. |
+| `MOTO_ACCESS_CODE` | The code riders type (any letter case). Several codes separated by commas all work. Leave it unset for an open site. |
 | `MOTO_SESSION_SECRET` | A long random string that keeps riders signed in across restarts. |
 | `MOTO_TRUST_PROXY=1` | Behind a hosting proxy, so lockouts and limits see each visitor's real address. Already set in `fly.toml`. |
 

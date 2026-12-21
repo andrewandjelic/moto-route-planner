@@ -297,10 +297,10 @@ if (process.argv.includes('--check')) {
 }
 
 // ---------- hosted mode (optional): a shared access code in front of everything, like the ACR planner ----------
-//   MOTO_ACCESS_CODE     the code riders type (any letter case). Unset = no sign-in.
+//   MOTO_ACCESS_CODE     the code riders type (any letter case); several codes separated by commas all work. Unset = no sign-in.
 //   MOTO_SESSION_SECRET  long random string; keeps riders signed in across restarts.
 //   MOTO_TRUST_PROXY=1   behind a hosting proxy (Fly.io): take the visitor's address from its headers, mark cookies Secure.
-const CODE = (process.env.MOTO_ACCESS_CODE || '').trim().toUpperCase();
+const CODES = (process.env.MOTO_ACCESS_CODE || '').split(',').map(c => c.trim().toUpperCase()).filter(Boolean), CODE = CODES.length;
 const SECRET = process.env.MOTO_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TRUST_PROXY = process.env.MOTO_TRUST_PROXY === '1', SESSION_S = 30 * 86400, WINDOW = 15 * 60e3;
 const digest = s => crypto.createHash('sha256').update(String(s)).digest();
@@ -312,10 +312,10 @@ const tally = new Map(); // key -> [count, window start]
 const counter = (key, windowMs) => { const now = Date.now(); let h = tally.get(key); if (!h || now - h[1] > windowMs) tally.set(key, h = [0, now]); return h; };
 setInterval(() => { const now = Date.now(); for (const [k, h] of tally) if (now - h[1] > WINDOW) tally.delete(k); }, WINDOW).unref();
 const loginPage = msg => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>Hill Country Moto Planner</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f9f9f9;color:#191919;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+<title>Moto Route Planner</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f9f9f9;color:#191919;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 form{background:#fff;border:1px solid rgba(11,11,11,.1);border-radius:12px;padding:28px;width:min(92vw,340px)}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 16px;color:#666}
 input,button{font:inherit;width:100%;padding:9px 11px;border-radius:8px;box-sizing:border-box}input{border:1px solid #c2c2c2;margin-bottom:10px}button{border:0;background:#ad3f0a;color:#fff;font-weight:600;cursor:pointer}.err{color:#b3261e;font-weight:600}</style></head>
-<body><form method="post" action="/login"><h1>Hill Country Moto Planner</h1><p>Enter the access code to plan a ride.</p>${msg ? `<p class="err" role="alert">${msg}</p>` : ''}
+<body><form method="post" action="/login"><h1>Moto Route Planner</h1><p>Enter the access code to plan a ride.</p>${msg ? `<p class="err" role="alert">${msg}</p>` : ''}
 <label for="code">Access code</label><input id="code" name="code" type="password" autocomplete="off" autofocus required><button>Open the planner</button></form></body></html>`;
 
 // ---------- http ----------
@@ -333,7 +333,8 @@ http.createServer((req, res) => {
     let body = '';
     req.on('data', c => { body += c; if (body.length > 2000) req.destroy(); });
     req.on('end', () => {
-      if (same((new URLSearchParams(body).get('code') || '').trim().toUpperCase(), CODE)) {
+      const typed = (new URLSearchParams(body).get('code') || '').trim().toUpperCase();
+      if (CODES.map(c => same(typed, c)).includes(true)) { // map, not some: every code is compared every time
         const exp = Date.now() + SESSION_S * 1000;
         return send(303, 'text/plain', 'Signed in', { Location: '/', 'Set-Cookie': `moto_access=${exp}.${sign(exp)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_S}${TRUST_PROXY ? '; Secure' : ''}` });
       }

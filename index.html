@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hill Country Moto Planner</title>
+<title>Moto Route Planner</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root {
@@ -123,8 +123,8 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
 </head>
 <body>
 <aside>
-  <div class="top"><h1>Hill Country Moto Planner</h1><button class="chip" id="tour-link" type="button">Tour</button></div>
-  <p class="sub">Twisty, scenic loops in the Texas Hill Country, or anywhere you start</p>
+  <div class="top"><h1>Moto Route Planner</h1><button class="chip" id="tour-link" type="button">Tour</button></div>
+  <p class="sub">Twisty, scenic motorcycle loops from any start, anywhere</p>
   <div class="callout" id="callout" hidden>
     <strong>New here? Take the tour.</strong><button class="x" id="tour-x" type="button" aria-label="Hide this">✕</button>
     <p>A hands-free, 90-second walkthrough: it plans a real ride and shows every feature.</p>
@@ -150,7 +150,7 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
     <div class="field"><label for="scenic">Scenic</label><input id="scenic" type="range" min="0" max="2" step="0.5" value="1"><output id="scenic-o"></output></div>
     <div class="field"><label for="hills">Hills</label><input id="hills" type="range" min="0" max="2" step="0.5" value="0.5"><output id="hills-o"></output></div>
     </div>
-    <p class="hint">Click or tap the map, or drag the pin, to start anywhere. Outside the Hill Country, the map for a new area is prepared the first time: about two minutes, once.</p>
+    <p class="hint">Click or tap the map, or drag the pin, to start anywhere. The Texas Hill Country is ready to go. Anywhere else, the map for a new area is prepared the first time: about two minutes, once.</p>
   </details>
   <p id="msg" role="status"></p>
 
@@ -428,7 +428,7 @@ function chart(r) {
 // ---------- GPX ----------
 function download(r, i) {
   const x = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const name = `Hill Country loop ${'ABCD'[i]} - ${r.miles} mi`;
+  const name = `Moto loop ${'ABCD'[i]} - ${r.miles} mi`;
   const wpts = r.pois.filter(p => !hidden.has(p.t)).map(p => `<wpt lat="${p.lat}" lon="${p.lon}"><name>${x(p.n)}</name><type>${x(KINDS[p.t][0])}</type></wpt>`).join('\n');
   const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="moto-route-planner" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n<trk><name>${x(name)}</name><trkseg>\n${line(r).map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('\n')}\n</trkseg></trk>\n</gpx>\n`;
   const a = el('a', { href: URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' })), download: name.replace(/\s+/g, '-').toLowerCase() + '.gpx' });
@@ -450,7 +450,7 @@ const tour = (() => {
   const slide = async (id, to) => { const n = $(id), dir = Math.sign(to - n.value); while (on && +n.value !== to) { n.value = +n.value + dir * n.step; labels(); await wait(id === 'miles' ? 60 : 300); } await plan(); };
   const q = sel => document.querySelector(sel);
   const STEPS = [
-    { title: 'Welcome', text: 'This plans motorcycle loops through the Texas Hill Country, scored for corners, scenery and open road. The tour plans a real ride and walks through everything on screen. Nothing is saved.' },
+    { title: 'Welcome', text: 'This plans motorcycle loops from any start in the world, scored for corners, scenery and open road. The tour plans a real ride in the Texas Hill Country and walks through everything on screen. Nothing is saved.' },
     { title: 'Pick a start', text: 'Choose a town from the list, type a town or address, press My location, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there. A start outside the Hill Country works too: its map is prepared the first time, in about two minutes.',
       act: async () => { const p = PRESETS[5]; $('start').value = 5; start = [p[1], p[2]]; pin.setLatLng(start); await plan(); }, target: () => $('start').closest('.field') },
     { title: 'Set the distance', text: 'Slide to the length you want. Loops come back within a few miles of it, with a ride time worked out from speed limits, corners, traffic lights and stop signs.',
