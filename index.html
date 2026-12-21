@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root {
-  --surface: #fff; --plane: #f9f9f9; --ink: #191919; --ink2: #666; --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
-  --accent: #ad3f0a; --series: #257de0;
-  --t0: #f09a66; --t1: #e0621c; --t2: #ad3f0a; --t3: #6a2405; /* twistiness: one hue, light to dark (validated ordinal ramp) */
+  --surface: #fbfaf7; --plane: #efede8; --ink: #23282d; --ink2: #5f666d; --grid: #e2dfd8; --axis: #bdb9b0; --border: rgba(20,20,20,.10);
+  --accent: #2f3e4d; --series: #51606e; --case: #26323d; /* UI and chart stay slate so the only colour on screen is twistiness */
+  --t0: #3b82c4; --t1: #d9a62e; --t2: #dd5a26; --t3: #a3165c; /* twistiness, cool to hot: four hues that pass the palette validator for every pair, colour-blind included */
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -62,7 +62,7 @@ select { grid-column: 2 / 4; padding: 6px 8px; border: 1px solid var(--axis); bo
 .rows li { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--grid); align-items: baseline; }
 .rows li:first-child { border-top: 0; }
 .rows .meta { color: var(--ink2); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.key { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.key { display: inline-block; width: 16px; height: 6px; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--case); vertical-align: middle; margin-right: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .chip { font: inherit; font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink2); cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
@@ -71,10 +71,11 @@ select { grid-column: 2 / 4; padding: 6px 8px; border: 1px solid var(--axis); bo
 details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summary { cursor: pointer; font-weight: 600; } details p { margin: 8px 0 0; }
 .poi-ico { font-size: 15px; width: 26px; height: 26px; display: grid; place-items: center; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.3); }
 .mile { font: 600 10px system-ui, sans-serif; width: 22px; height: 22px; display: grid; place-items: center; background: #fff; color: var(--ink); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
-.legend { background: rgba(255,255,255,.94); padding: 8px 10px; border-radius: 8px; box-shadow: 0 0 0 1px var(--border); font: 12px/1.6 system-ui, sans-serif; color: var(--ink); }
+.muted { filter: saturate(.3) contrast(.92) brightness(.97); } /* quiet basemap: the route is the only strong colour */
+.legend { background: rgba(251,250,247,.95); padding: 8px 10px; border-radius: 8px; box-shadow: 0 0 0 1px var(--border); font: 12px/1.6 system-ui, sans-serif; color: var(--ink); }
 .legend b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
-.legend .key { width: 22px; height: 5px; }
-.legend .dash { background: repeating-linear-gradient(90deg, var(--t2) 0 4px, transparent 4px 8px); }
+.legend .key { width: 24px; height: 6px; }
+.legend .dash { background: repeating-linear-gradient(90deg, #fff 0 4px, var(--case) 4px 8px); }
 .pop b { display: block; font-size: 14px; } .pop .meta { color: var(--ink2); font-size: 12px; margin-bottom: 6px; }
 .pop img { display: block; width: 280px; border-radius: 6px; background: var(--grid); object-fit: cover; }
 .pop .photo img { height: 170px; } .pop .aerial { height: 160px; margin-top: 6px; }
@@ -82,9 +83,9 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
 .pop .links { display: flex; gap: 14px; margin-top: 8px; font-weight: 600; } .pop .links a { color: var(--accent); }
 .leaflet-popup-content { margin: 12px; }
 .top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
-.callout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.callout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--accent); color: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 .callout p { grid-column: 1 / -1; margin: 0; font-size: 13px; opacity: .85; }
-.callout .btn { margin: 4px 0 0; justify-self: start; background: var(--t0); color: var(--ink); }
+.callout .btn { margin: 4px 0 0; justify-self: start; background: var(--surface); color: var(--ink); }
 .callout .x { background: none; border: 0; color: #fff; opacity: .7; cursor: pointer; font-size: 14px; padding: 2px 4px; }
 .tour-shade { position: fixed; inset: 0; z-index: 9000; }
 .tour-spot { position: fixed; z-index: 9001; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(17,17,17,.55), 0 0 0 3px var(--t0); transition: left .35s, top .35s, width .35s, height .35s; }
@@ -147,7 +148,7 @@ const PRESETS = [
   ['Bulverde', 29.7438, -98.4531], ['Boerne', 29.7947, -98.7320], ['North San Antonio (281 & 1604)', 29.6080, -98.4690], ['South Austin (Oak Hill)', 30.2346, -97.8620], ['Buda', 30.0852, -97.8403],
   ['Luckenbach', 30.1810, -98.7570], ['Sisterdale', 29.9755, -98.7228], ['Fredericksburg', 30.2752, -98.8720], ['Comfort', 29.9677, -98.9050],
 ];
-const RAMP = ['#f09a66', '#e0621c', '#ad3f0a', '#6a2405'], TWIST = ['Mostly straight', 'Sweepers', 'Curvy', 'Very twisty'];
+const RAMP = ['#3b82c4', '#d9a62e', '#dd5a26', '#a3165c'], CASE = '#26323d', TWIST = ['Mostly straight', 'Sweepers', 'Curvy', 'Very twisty'];
 const twistLevel = t => t < 0.06 ? 0 : t < 0.2 ? 1 : t < 0.45 ? 2 : 3; // same cut-offs the server uses for the map colours
 const KINDS = { view: ['Views & sights', '🏞️'], cross: ['River crossings', '🌊'], fuel: ['Gas', '⛽'], moto: ['Moto shops', '🔧'], food: ['Coffee & BBQ', '☕'] };
 const LEVEL = { 0: 'Off', 0.5: 'Low', 1: 'Normal', 1.5: 'High', 2: 'Max' };
@@ -166,13 +167,13 @@ const num = n => n.toLocaleString('en-US');
 // ---------- map ----------
 const map = L.map('map', { preferCanvas: true }).setView([29.95, -98.2], 10);
 const base = {
-  'Map': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map),
-  'Terrain': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)', maxZoom: 17 }),
+  'Map': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19, className: 'muted' }).addTo(map),
+  'Terrain': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)', maxZoom: 17, className: 'muted' }),
   'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Imagery © Esri', maxZoom: 19 }),
 };
 L.control.layers(base, null, { position: 'topright' }).addTo(map);
 const routeLayer = L.layerGroup().addTo(map), poiLayer = L.layerGroup().addTo(map);
-const cursor = L.circleMarker([0, 0], { radius: 6, color: '#fff', weight: 2, fillColor: '#257de0', fillOpacity: 1, interactive: false });
+const cursor = L.circleMarker([0, 0], { radius: 6, color: '#fff', weight: 2, fillColor: '#51606e', fillOpacity: 1, interactive: false });
 const legend = L.control({ position: 'bottomright' });
 legend.onAdd = () => el('div', { class: 'legend' }, el('b', { text: 'Twistiness' }),
   ...TWIST.map((t, i) => el('div', {}, el('span', { class: 'key', style: `background:${RAMP[i]}` }), t)),
@@ -218,10 +219,10 @@ const line = r => r.pieces.flatMap((p, i) => i ? p.pts.slice(1) : p.pts);
 function render(fit) {
   routeLayer.clearLayers(); cursor.remove();
   routes.forEach((r, i) => { // the other options, quiet
-    if (i !== sel) L.polyline(line(r), { color: '#666', weight: 3, opacity: .55, bubblingMouseEvents: false }).bindTooltip(el('span', { text: `Route ${'ABCD'[i]} · ${r.miles} mi` }), { sticky: true }).on('click', () => { sel = i; render(true); }).addTo(routeLayer);
+    if (i !== sel) L.polyline(line(r), { color: '#4a5560', weight: 3, opacity: .6, bubblingMouseEvents: false }).bindTooltip(el('span', { text: `Route ${'ABCD'[i]} · ${r.miles} mi` }), { sticky: true }).on('click', () => { sel = i; render(true); }).addTo(routeLayer);
   });
   const r = routes[sel], all = line(r);
-  L.polyline(all, { color: '#fff', weight: 9, opacity: .95, interactive: false }).addTo(routeLayer);
+  L.polyline(all, { color: CASE, weight: 8, opacity: .95, interactive: false }).addTo(routeLayer);
   for (const p of r.pieces) L.polyline(p.pts, { color: RAMP[p.k & 3], weight: 5, lineCap: p.k & 4 ? 'butt' : 'round', dashArray: p.k & 4 ? '6 7' : null, interactive: false }).addTo(routeLayer);
   const every = r.miles > 140 ? 20 : 10; // mile markers show direction and scale
   for (let m = every, i = 0; m < r.miles - 3; m += every) { while (r.profile[i][0] < m) i++; L.marker([r.profile[i][2], r.profile[i][3]], { icon: L.divIcon({ className: '', html: `<div class="mile">${m}</div>`, iconSize: [22, 22] }), interactive: false, keyboard: false }).addTo(routeLayer); }
@@ -323,8 +324,8 @@ function chart(r) {
   const xs = x1 > 160 ? 50 : x1 > 70 ? 20 : 10;
   for (let v = 0; v <= x1; v += xs) { const t = sv('text', { x: X(v), y: H - 5, 'text-anchor': v ? 'middle' : 'start' }); t.textContent = v ? v : '0 mi'; s.append(t); }
   const path = P.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
-  s.append(sv('path', { d: `${path}L${X(x1)},${Y(y0)}L${X(0)},${Y(y0)}Z`, fill: '#257de0', 'fill-opacity': .1 }), sv('path', { d: path, fill: 'none', stroke: '#257de0', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-  const hair = sv('line', { y1: m.t, y2: H - m.b, stroke: '#666', 'stroke-width': 1, visibility: 'hidden' }), dot = sv('circle', { r: 4, fill: '#257de0', stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' });
+  s.append(sv('path', { d: `${path}L${X(x1)},${Y(y0)}L${X(0)},${Y(y0)}Z`, fill: '#51606e', 'fill-opacity': .1 }), sv('path', { d: path, fill: 'none', stroke: '#51606e', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const hair = sv('line', { y1: m.t, y2: H - m.b, stroke: '#666', 'stroke-width': 1, visibility: 'hidden' }), dot = sv('circle', { r: 4, fill: '#51606e', stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' });
   s.append(hair, dot);
   const tip = el('div', { class: 'tip', hidden: '' }), wrap = el('div', { class: 'chart' }, s, tip);
   let at = 0;
@@ -379,7 +380,7 @@ const tour = (() => {
     { title: 'Pavement or gravel', text: 'Pavement keeps you off dirt. Seek gravel strings together the public unpaved roads that exist out here, which is not many, so expect a few miles per loop.', target: () => q('.seg').closest('.field') },
     { title: 'Four loops, best first', text: 'Each card is a different loop, named for its best roads. The one outlined is drawn in colour on the map. Click another card, or a grey line on the map, to switch.', target: () => q('.route.on .rhead') },
     { title: 'What kind of ride is it?', text: 'How much of the loop is corners, how scenic and rural it is, total climbing, how many traffic lights and stop signs you will meet, and the longest stretch without a gas station.', target: () => q('.tiles') },
-    { title: 'Read the map', text: 'The darker the line, the twistier the road. Dashes mean unpaved. Numbered dots are mile markers, so you can see which way the loop runs.', target: () => q('.legend') },
+    { title: 'Read the map', text: 'Colour runs cool to hot: blue is mostly straight, then gold, orange and berry as the road gets twistier. Dashes mean unpaved. Numbered dots are mile markers, so you can see which way the loop runs.', target: () => q('.legend') },
     { title: 'See the climbs', text: 'Move along the elevation profile and a dot follows on the map, so you can find where the hills are.', target: () => q('.chart'),
       after: async live => { const s = q('.chart svg'), b = s.getBoundingClientRect(); for (let k = 0; k <= 45 && live(); k++) { s.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + b.width * (0.12 + 0.85 * k / 45), clientY: b.top + 50 })); await wait(70); } } },
     { title: 'The roads worth the trip', text: 'The named roads that make this loop, with how twisty each one is and how many miles of it you ride.', target: () => q('.best') },
