@@ -13,6 +13,10 @@ node build.js           # rebuild data/ from OpenStreetMap + SRTM elevation (cac
 - **Taste**: the cost formula in `server.js` (`BASE`, `costs`, `scenicOf`, `twistOf`). Those numbers were tuned by eye against known roads.
 - **Data limits**: gravel and stop signs are only as good as OpenStreetMap tagging here. About 71 miles of public unpaved through-road are tagged in this box. Private ranch tracks and dead ends are left out on purpose.
 
+**Tour** (top of the panel) plays a hands-free walkthrough on the real planner. Clicking a pin shows an aerial view
+(Esri World Imagery), a nearby Wikimedia Commons photo when one exists, and a Street View link. An embedded
+Street View picture would need a paid Google Maps key, so it is a link.
+
 ## Host it (optional)
 
 Same model as the ACR planner. Setting `MOTO_ACCESS_CODE` puts a sign-in page in front of everything:

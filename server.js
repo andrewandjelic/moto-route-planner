@@ -196,7 +196,7 @@ function describe(arcs) {
     const p = POIS[pi], span = Math.ceil(p.r / 900); let bd = p.r, bi = -1;
     for (let i = -span; i <= span; i++) for (let j = -span; j <= span; j++)
       for (const si of grid.get(cell(p.lat + i * NG, p.lon + j * NG, NG)) || []) { const d = dist(p.lat, p.lon, sla[si], slo[si]); if (d < bd) { bd = d; bi = si; } }
-    if (bi >= 0) pois.push({ t: p.t, n: p.n, lat: p.lat, lon: p.lon, mi: +(sm[bi] / MI).toFixed(1), off: Math.round(bd) });
+    if (bi >= 0) pois.push({ t: p.t, n: p.n, lat: p.lat, lon: p.lon, mi: +(sm[bi] / MI).toFixed(1), off: Math.round(bd), rp: [+sla[bi].toFixed(5), +slo[bi].toFixed(5)] }); // rp = nearest point on the road, for Street View
   }
   pois.sort((a, b) => a.mi - b.mi);
   const fuel = pois.filter(p => p.t === 'fuel').map(p => p.mi), marks = [0, ...fuel, total / MI];

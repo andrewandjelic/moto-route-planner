@@ -12,6 +12,7 @@
   --t0: #f09a66; --t1: #e0621c; --t2: #ad3f0a; --t3: #6a2405; /* twistiness: one hue, light to dark (validated ordinal ramp) */
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-columns: 420px 1fr; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--plane); }
 aside { overflow-y: auto; border-right: 1px solid var(--border); padding: 20px 20px 32px; }
@@ -74,13 +75,37 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
 .legend b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
 .legend .key { width: 22px; height: 5px; }
 .legend .dash { background: repeating-linear-gradient(90deg, var(--t2) 0 4px, transparent 4px 8px); }
+.pop b { display: block; font-size: 14px; } .pop .meta { color: var(--ink2); font-size: 12px; margin-bottom: 6px; }
+.pop img { display: block; width: 280px; border-radius: 6px; background: var(--grid); object-fit: cover; }
+.pop .photo img { height: 170px; } .pop .aerial { height: 160px; margin-top: 6px; }
+.pop .credit { font-size: 11px; color: var(--ink2); margin-top: 2px; } .pop .credit a { color: inherit; }
+.pop .links { display: flex; gap: 14px; margin-top: 8px; font-weight: 600; } .pop .links a { color: var(--accent); }
+.leaflet-popup-content { margin: 12px; }
+.top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.callout { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.callout p { grid-column: 1 / -1; margin: 0; font-size: 13px; opacity: .85; }
+.callout .btn { margin: 4px 0 0; justify-self: start; background: var(--t0); color: var(--ink); }
+.callout .x { background: none; border: 0; color: #fff; opacity: .7; cursor: pointer; font-size: 14px; padding: 2px 4px; }
+.tour-shade { position: fixed; inset: 0; z-index: 9000; }
+.tour-spot { position: fixed; z-index: 9001; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(17,17,17,.55), 0 0 0 3px var(--t0); transition: left .35s, top .35s, width .35s, height .35s; }
+.tour-card { position: fixed; z-index: 9002; width: 340px; max-width: calc(100vw - 24px); background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35); transition: left .35s, top .35s; }
+.tour-card.center { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); }
+.tour-step { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tour-card h3 { margin: 4px 0 6px; font-size: 17px; } .tour-card p { margin: 0 0 12px; color: #333; }
+.tour-bar { height: 4px; background: var(--grid); border-radius: 4px; overflow: hidden; margin-bottom: 10px; } .tour-bar span { display: block; height: 100%; width: 0; background: var(--accent); }
+.tour-actions { display: flex; gap: 6px; align-items: center; } .tour-actions .btn { margin: 0; padding: 6px 14px; } .tour-actions span { flex: 1; }
 @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { order: 2; border-right: 0; } }
 </style>
 </head>
 <body>
 <aside>
-  <h1>Hill Country Moto Planner</h1>
+  <div class="top"><h1>Hill Country Moto Planner</h1><button class="chip" id="tour-link" type="button">Tour</button></div>
   <p class="sub">Twisty, scenic loops between San Antonio and Austin</p>
+  <div class="callout" id="callout" hidden>
+    <strong>New here? Take the tour.</strong><button class="x" id="tour-x" type="button" aria-label="Hide this">✕</button>
+    <p>A hands-free, 90-second walkthrough: it plans a real ride and shows every feature.</p>
+    <button class="btn" id="tour-go" type="button">▶ Start the tour</button>
+  </div>
 
   <div class="box">
     <div class="field"><label for="start">Start</label><select id="start"></select></div>
@@ -92,9 +117,11 @@ details { margin-top: 18px; color: var(--ink2); font-size: 13px; } details summa
         <label><input type="radio" name="gravel" value="2">Seek gravel</label>
       </div>
     </div>
+    <div id="prefs">
     <div class="field"><label for="curvy">Twisty</label><input id="curvy" type="range" min="0" max="2" step="0.5" value="1"><output id="curvy-o"></output></div>
     <div class="field"><label for="scenic">Scenic</label><input id="scenic" type="range" min="0" max="2" step="0.5" value="1"><output id="scenic-o"></output></div>
     <div class="field"><label for="hills">Hills</label><input id="hills" type="range" min="0" max="2" step="0.5" value="0.5"><output id="hills-o"></output></div>
+    </div>
     <p class="hint">Click the map or drag the pin to start anywhere in the area.</p>
   </div>
   <p id="msg" role="status"></p>
@@ -206,10 +233,41 @@ function drawPois() {
   poiLayer.clearLayers(); poiMarkers.clear();
   for (const p of routes[sel].pois) {
     if (hidden.has(p.t)) continue;
-    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="poi-ico">${KINDS[p.t][1]}</div>`, iconSize: [26, 26] }), title: p.n })
-      .bindPopup(el('div', {}, el('b', { text: p.n }), el('div', { text: `Mile ${p.mi}${p.off > 150 ? ` · ${num(Math.round(p.off * 3.28084 / 50) * 50)} ft off the route` : ''}` }))).addTo(poiLayer);
+    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="poi-ico">${KINDS[p.t][1]}</div>`, iconSize: [26, 26] }), title: p.n }).addTo(poiLayer);
+    m.bindPopup(() => poiPopup(p, m), { minWidth: 280, maxWidth: 280 }); // built on open, so pictures only load for pins you click
     poiMarkers.set(p, m);
   }
+}
+
+// A pin's popup: aerial view (always), a nearby Wikimedia Commons photo (when one exists), and links out.
+// An embedded Street View picture needs a paid Google key, so that one is a link: it opens on the road, facing the spot.
+const photos = new Map();
+async function commonsPhoto(p) {
+  const k = p.lat + ',' + p.lon; if (photos.has(k)) return photos.get(k);
+  const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'geosearch', ggscoord: `${p.lat}|${p.lon}`, ggsradius: 700, ggslimit: 5, ggsnamespace: 6, prop: 'imageinfo', iiprop: 'url', iiurlwidth: 560 });
+  const j = await (await fetch('https://commons.wikimedia.org/w/api.php?' + q)).json();
+  const hit = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).map(x => x.imageinfo?.[0]).find(i => i && /\.(jpe?g|png)(\?|$)/i.test(i.url)); // the URLs carry a tracking query string
+  const out = hit ? { thumb: hit.thumburl, page: hit.descriptionurl } : null;
+  photos.set(k, out); return out;
+}
+const bearing = (a, b) => Math.round((Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI + 360) % 360);
+function poiPopup(p, marker) {
+  const d = 0.0045, dl = d * Math.cos(p.lat * Math.PI / 180) * 4 / 7, ext = { target: '_blank', rel: 'noopener' };
+  const aerial = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${p.lon - d},${p.lat - dl},${p.lon + d},${p.lat + dl}&bboxSR=4326&size=560,320&format=jpg&f=image`;
+  const street = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.rp[0]},${p.rp[1]}${p.off > 40 ? '&heading=' + bearing(p.rp, [p.lat, p.lon]) : ''}`;
+  const photo = el('div', { class: 'photo' });
+  const box = el('div', { class: 'pop' }, el('b', { text: p.n }),
+    el('div', { class: 'meta', text: `Mile ${p.mi}${p.off > 150 ? ` · ${num(Math.round(p.off * 3.28084 / 50) * 50)} ft off the route` : ''}` }), photo,
+    el('img', { class: 'aerial', src: aerial, alt: 'Aerial view of ' + p.n, width: 280, height: 160 }),
+    el('div', { class: 'credit', text: 'Aerial: Esri World Imagery' }),
+    el('div', { class: 'links' }, el('a', { href: street, text: 'Street View', ...ext }), el('a', { href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`, text: 'Google Maps', ...ext })));
+  if (p.t === 'view' || p.t === 'cross') commonsPhoto(p).then(ph => {
+    if (!ph) return;
+    const img = el('img', { src: ph.thumb, alt: 'Photo near ' + p.n, width: 280, height: 170 });
+    img.addEventListener('load', () => { const pop = marker.getPopup(); if (pop.isOpen()) { pop.update(); map.panInside(marker.getLatLng(), { paddingTopLeft: [160, box.offsetHeight + 70], paddingBottomRight: [160, 30] }); } });
+    photo.append(el('a', { href: ph.page, title: 'Open on Wikimedia Commons', ...ext }, img), el('div', { class: 'credit' }, 'Photo nearby: ', el('a', { href: ph.page, text: 'Wikimedia Commons', ...ext })));
+  }).catch(() => {}); // no photo is fine
+  return box;
 }
 
 function panel() {
@@ -231,7 +289,7 @@ function detail(r, i) {
     tile('In curves', r.curvePct + '%'), tile('Scenic', r.scenic, '/ 100'), tile('Rural', r.ruralPct + '%'), tile('Climbing', num(r.climbFt), 'ft'),
     tile('Traffic lights', r.signals), tile('Stop signs', r.stops), tile('Gravel', r.unpavedMi, 'mi'), tile('Longest gas gap', r.gas.maxGapMi, 'mi')));
   d.append(el('h2', { text: `Elevation · ${num(r.lowFt)} to ${num(r.highFt)} ft` }), chart(r));
-  d.append(el('h2', { text: 'Best roads on this ride' }), el('ul', { class: 'rows' }, ...r.highlights.map(h => {
+  d.append(el('h2', { text: 'Best roads on this ride' }), el('ul', { class: 'rows best' }, ...r.highlights.map(h => {
     const lv = twistLevel(h.twist);
     return el('li', {}, el('span', { text: h.name }), el('span', { class: 'meta' }, el('span', { class: 'key', style: `background:${RAMP[lv]}` }), `${TWIST[lv]} · ${h.miles} mi`));
   })));
@@ -295,6 +353,83 @@ function download(r, i) {
   const a = el('a', { href: URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' })), download: name.replace(/\s+/g, '-').toLowerCase() + '.gpx' });
   a.click(); URL.revokeObjectURL(a.href);
 }
+
+// ---------- guided tour: drives the real planner, like the coffee planner's demo ----------
+const tour = (() => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), side = document.querySelector('aside');
+  const spot = el('div', { class: 'tour-spot' }), shade = el('div', { class: 'tour-shade' });
+  const head = el('div', { class: 'tour-step' }), title = el('h3', {}), text = el('p', {}), bar = el('span', {});
+  const play = el('button', { class: 'chip', type: 'button', text: 'Pause', onclick: () => { paused = !paused; play.textContent = paused ? 'Play' : 'Pause'; } });
+  const card = el('div', { class: 'tour-card', role: 'dialog', 'aria-live': 'polite', 'aria-label': 'Tour' }, head, title, text, el('div', { class: 'tour-bar' }, bar),
+    el('div', { class: 'tour-actions' }, el('button', { class: 'chip', type: 'button', text: 'Back', onclick: () => go(i - 1) }), play, el('span', {}),
+      el('button', { class: 'chip', type: 'button', text: 'Exit', onclick: () => stop() }), el('button', { class: 'btn', type: 'button', text: 'Next', onclick: () => go(i + 1) })));
+  card.addEventListener('mouseenter', () => hover = true); card.addEventListener('mouseleave', () => hover = false); // reading? the timer waits
+  let i = 0, on = false, paused = false, hover = false, acting = false, token = 0, target = null, left = 0, dwell = 1, timer;
+
+  const slide = async (id, to) => { const n = $(id), dir = Math.sign(to - n.value); while (on && +n.value !== to) { n.value = +n.value + dir * n.step; labels(); await wait(id === 'miles' ? 60 : 300); } await plan(); };
+  const q = sel => document.querySelector(sel);
+  const STEPS = [
+    { title: 'Welcome', text: 'This plans motorcycle loops through the Texas Hill Country, scored for corners, scenery and open road. The tour plans a real ride and walks through everything on screen. Nothing is saved.' },
+    { title: 'Pick a start', text: 'Choose a town from the list, click anywhere on the map, or drag the blue pin. The planner snaps to the nearest road and finds loops that begin and end there.',
+      act: async () => { const p = PRESETS[5]; $('start').value = 5; start = [p[1], p[2]]; pin.setLatLng(start); await plan(); }, target: () => $('start').closest('.field') },
+    { title: 'Set the distance', text: 'Slide to the length you want. Loops come back within a few miles of it, with a ride time worked out from speed limits, corners, traffic lights and stop signs.',
+      act: () => slide('miles', 120), target: () => $('miles').closest('.field') },
+    { title: 'Tell it what you like', text: 'Twisty favours real corners, tighter is better. Scenic favours hills, ridge-top views and roads beside rivers and lakes. Hills adds climbing. Every change re-plans in under a second.',
+      act: () => slide('scenic', 1.5), target: () => $('prefs') },
+    { title: 'Pavement or gravel', text: 'Pavement keeps you off dirt. Seek gravel strings together the public unpaved roads that exist out here, which is not many, so expect a few miles per loop.', target: () => q('.seg').closest('.field') },
+    { title: 'Four loops, best first', text: 'Each card is a different loop, named for its best roads. The one outlined is drawn in colour on the map. Click another card, or a grey line on the map, to switch.', target: () => q('.route.on .rhead') },
+    { title: 'What kind of ride is it?', text: 'How much of the loop is corners, how scenic and rural it is, total climbing, how many traffic lights and stop signs you will meet, and the longest stretch without a gas station.', target: () => q('.tiles') },
+    { title: 'Read the map', text: 'The darker the line, the twistier the road. Dashes mean unpaved. Numbered dots are mile markers, so you can see which way the loop runs.', target: () => q('.legend') },
+    { title: 'See the climbs', text: 'Move along the elevation profile and a dot follows on the map, so you can find where the hills are.', target: () => q('.chart'),
+      after: async live => { const s = q('.chart svg'), b = s.getBoundingClientRect(); for (let k = 0; k <= 45 && live(); k++) { s.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + b.width * (0.12 + 0.85 * k / 45), clientY: b.top + 50 })); await wait(70); } } },
+    { title: 'The roads worth the trip', text: 'The named roads that make this loop, with how twisty each one is and how many miles of it you ride.', target: () => q('.best') },
+    { title: 'Along the way', text: 'Gas, motorcycle shops, viewpoints, parks, dams and river crossings, each with its mile marker. The chips switch categories on and off, on the map too.', target: () => q('.chips') },
+    { title: 'Look before you ride', text: 'Click any pin or row for an aerial view, a photo when one exists nearby, and a Street View link that opens on the road, facing the spot.',
+      act: async () => { hidden.delete('view'); drawPois(); const r = routes[sel], p = r.pois.find(x => x.t === 'view' && x.off < 400) || r.pois.find(x => !hidden.has(x.t)); if (p) { map.setView([p.lat + 0.012, p.lon], 13); poiMarkers.get(p).openPopup(); await wait(1600); } },
+      target: () => q('.leaflet-popup') },
+    { title: 'Compare loops', text: 'Every loop has its own stats, roads and stops. Here is the second choice from the same start.', act: async () => { map.closePopup(); if (routes[1]) { sel = 1; render(true); await wait(500); } }, target: () => q('.route.on .rhead') },
+    { title: 'Take it with you', text: 'Download GPX saves the loop, plus the pins you have switched on, as a file you can load into your GPS or a phone navigation app.', target: () => q('.route.on > div > .btn') },
+    { title: 'That is the tour', text: 'Exit and plan your own. The Tour button at the top brings this back any time.' },
+  ];
+
+  function place() {
+    const r = target && target.getBoundingClientRect(), pad = 8;
+    if (!r || !r.width) { Object.assign(spot.style, { left: innerWidth / 2 + 'px', top: innerHeight / 2 + 'px', width: 0, height: 0 }); card.classList.add('center'); return; }
+    Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px' });
+    card.classList.remove('center');
+    const cw = card.offsetWidth, ch = card.offsetHeight; let x, y; // beside the highlight: right, else left, else below or above
+    if (r.right + pad + 16 + cw < innerWidth) { x = r.right + pad + 16; y = r.top; }
+    else if (r.left - pad - 16 - cw > 0) { x = r.left - pad - 16 - cw; y = r.top; }
+    else { x = Math.max(12, Math.min(r.left, innerWidth - cw - 12)); y = r.bottom + pad + 14 + ch < innerHeight ? r.bottom + pad + 14 : r.top - pad - 14 - ch; }
+    Object.assign(card.style, { left: x + 'px', top: Math.max(12, Math.min(y, innerHeight - ch - 12)) + 'px' });
+  }
+  async function go(n) {
+    if (n >= STEPS.length) return stop();
+    i = Math.max(0, n); const my = ++token, s = STEPS[i], live = () => on && my === token;
+    q('.chart svg')?.dispatchEvent(new PointerEvent('pointerleave')); // clear the profile readout left by an earlier step
+    head.textContent = `Step ${i + 1} of ${STEPS.length}`; title.textContent = s.title; text.textContent = s.text; bar.style.width = 0; acting = true;
+    if (s.act) await s.act(); if (!live()) return;
+    target = s.target ? s.target() : null;
+    if (target && side.contains(target)) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); await wait(450); if (!live()) return; }
+    place(); dwell = left = Math.max(3500, 1800 + 110 * s.text.split(/\s+/).length); acting = false;
+    if (s.after) s.after(live);
+  }
+  const key = e => { if (e.key === 'Escape') stop(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
+  function begin() {
+    if (on) return; on = true; paused = false; play.textContent = 'Pause'; $('callout').hidden = true;
+    document.body.append(shade, spot, card); addEventListener('resize', place); side.addEventListener('scroll', place, { passive: true }); addEventListener('keydown', key);
+    timer = setInterval(() => { if (acting || paused || hover) return; left -= 100; bar.style.width = (1 - left / dwell) * 100 + '%'; if (left <= 0) go(i + 1); }, 100);
+    go(0);
+  }
+  function stop() {
+    on = false; token++; clearInterval(timer); map.closePopup(); cursor.remove();
+    for (const n of [shade, spot, card]) n.remove(); removeEventListener('resize', place); side.removeEventListener('scroll', place); removeEventListener('keydown', key);
+  }
+  return { begin, steps: STEPS.length };
+})();
+$('tour-link').addEventListener('click', tour.begin); $('tour-go').addEventListener('click', tour.begin);
+$('tour-x').addEventListener('click', () => { $('callout').hidden = true; try { localStorage.setItem('moto-tour-hidden', '1'); } catch {} });
+try { $('callout').hidden = !!localStorage.getItem('moto-tour-hidden'); } catch { $('callout').hidden = false; }
 
 plan();
 </script>
